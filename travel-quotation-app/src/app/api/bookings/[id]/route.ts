@@ -1,0 +1,8 @@
+import { NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+
+export async function PUT(request: Request, { params }: { params: { id: string } }) {
+  const body = await request.json();
+  const booking = await prisma.booking.update({ where: { id: Number(params.id) }, data: body });
+  return NextResponse.json(booking);
+}

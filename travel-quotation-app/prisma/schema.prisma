@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  STAFF
+}
+
+enum QuotationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum BookingStatus {
+  DRAFT
+  CONFIRMED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIAL
+  FULL
+}
+
+enum PaymentType {
+  CLIENT
+  SUPPLIER
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(STAFF)
+  createdAt DateTime @default(now())
+  notifications Notification[]
+}
+
+model Client {
+  id            Int      @id @default(autoincrement())
+  name          String
+  email         String?
+  phone         String?
+  address       String?
+  ecuCardInfo   String?
+  balance       Decimal  @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  quotations    Quotation[]
+}
+
+model Supplier {
+  id            Int      @id @default(autoincrement())
+  name          String
+  serviceType   String
+  contactInfo   String?
+  price         Decimal  @default(0)
+  ecuCardInfo   String?
+  balance       Decimal  @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Quotation {
+  id           Int      @id @default(autoincrement())
+  clientId     Int
+  dateCreated  DateTime @default(now())
+  totalAmount  Decimal
+  margin       Decimal
+  vatAmount    Decimal
+  status       QuotationStatus @default(PENDING)
+  client       Client   @relation(fields: [clientId], references: [id])
+  items        QuotationItem[]
+  booking      Booking?
+}
+
+model QuotationItem {
+  id           Int      @id @default(autoincrement())
+  quotationId  Int
+  serviceType  String
+  description  String
+  unitPrice    Decimal
+  quantity     Int
+  supplierCost Decimal
+  subtotal     Decimal
+  quotation    Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+}
+
+model Booking {
+  id             Int      @id @default(autoincrement())
+  quotationId    Int      @unique
+  paymentStatus  PaymentStatus @default(UNPAID)
+  travelDates    String?
+  status         BookingStatus @default(DRAFT)
+  quotation      Quotation @relation(fields: [quotationId], references: [id])
+  payments       Payment[]
+}
+
+model Payment {
+  id           Int      @id @default(autoincrement())
+  bookingId    Int
+  paymentDate  DateTime @default(now())
+  amount       Decimal
+  method       String
+  type         PaymentType
+  booking      Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+model Accounting {
+  id              Int      @id @default(autoincrement())
+  transactionType TransactionType
+  amount          Decimal
+  date            DateTime @default(now())
+  description     String
+  relatedId       Int?
+}
+
+model Notification {
+  id         Int      @id @default(autoincrement())
+  userId      Int
+  message    String
+  type       String
+  readStatus Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
